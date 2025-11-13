@@ -1,9 +1,10 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
-import Popup from './Popup';
-import './popup.css';
+import React from "react";
+import ReactDOM from "react-dom/client";
 
-const root = ReactDOM.createRoot(document.getElementById('root'));
+import "./popup.css";
+
+const root = ReactDOM.createRoot(document.getElementById("root"));
+const Popup = React.lazy(() => import("./Popup"));
 root.render(
   <React.StrictMode>
     <Popup />

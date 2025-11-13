@@ -6,7 +6,9 @@
   "permissions": [
     "storage",
     "activeTab",
-    "scripting"
+    "scripting",
+    "notifications",
+    "contextMenus"
   ],
   "host_permissions": [
     "https://*/*"

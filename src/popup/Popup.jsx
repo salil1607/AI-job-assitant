@@ -1,16 +1,33 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
+import { GoogleGenAI } from "@google/genai";
 
 const Popup = () => {
-  const [activeTab, setActiveTab] = useState('home');
+  async function main() {
+    const ai = new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      vertexai: false,
+    });
+
+    try {
+      const response = await ai.models.generateContent({
+        model: "gemini-2.5-flash",
+        contents: "What is a next js",
+      });
+      console.log(response, "asassaa");
+    } catch (err) {
+      console.error("Error generating content:", err);
+    }
+  }
+
+  const [activeTab, setActiveTab] = useState("home");
   const [jobData, setJobData] = useState([]);
   const [settings, setSettings] = useState({
     autoFill: true,
-    notifications: true
+    notifications: true,
   });
-
   useEffect(() => {
     // Load saved data from Chrome storage
-    chrome.storage.local.get(['jobData', 'settings'], (result) => {
+    chrome.storage.local.get(["jobData", "settings"], (result) => {
       if (result.jobData) {
         setJobData(result.jobData);
       }
@@ -26,10 +43,11 @@ const Popup = () => {
   };
 
   const handleScanPage = () => {
+
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       chrome.tabs.sendMessage(
         tabs[0].id,
-        { action: 'scanJobPosting' },
+        { action: "scanJobPosting" },
         (response) => {
           if (response && response.jobInfo) {
             const newJobData = [...jobData, response.jobInfo];
@@ -50,31 +68,34 @@ const Popup = () => {
 
       <nav className="tabs">
         <button
-          className={`tab ${activeTab === 'home' ? 'active' : ''}`}
-          onClick={() => setActiveTab('home')}
+          className={`tab ${activeTab === "home" ? "active" : ""}`}
+          onClick={() => setActiveTab("home")}
         >
           Home
         </button>
         <button
-          className={`tab ${activeTab === 'jobs' ? 'active' : ''}`}
-          onClick={() => setActiveTab('jobs')}
+          className={`tab ${activeTab === "jobs" ? "active" : ""}`}
+          onClick={() => setActiveTab("jobs")}
         >
           Jobs ({jobData.length})
         </button>
         <button
-          className={`tab ${activeTab === 'settings' ? 'active' : ''}`}
-          onClick={() => setActiveTab('settings')}
+          className={`tab ${activeTab === "settings" ? "active" : ""}`}
+          onClick={() => setActiveTab("settings")}
         >
           Settings
         </button>
       </nav>
 
       <main className="popup-content">
-        {activeTab === 'home' && (
+        {activeTab === "home" && (
           <div className="tab-content">
             <div className="feature-card">
               <h2>Quick Actions</h2>
-              <button className="action-button primary" onClick={handleScanPage}>
+              <button
+                className="action-button primary"
+                onClick={main}
+              >
                 📋 Scan Current Page
               </button>
               <button className="action-button">
@@ -99,21 +120,23 @@ const Popup = () => {
           </div>
         )}
 
-        {activeTab === 'jobs' && (
+        {activeTab === "jobs" && (
           <div className="tab-content">
             <h2>Saved Jobs</h2>
             {jobData.length === 0 ? (
               <div className="empty-state">
                 <p>No jobs saved yet.</p>
-                <p className="hint">Visit a job posting and click "Scan Current Page"</p>
+                <p className="hint">
+                  Visit a job posting and click "Scan Current Page"
+                </p>
               </div>
             ) : (
               <div className="jobs-list">
                 {jobData.map((job, index) => (
                   <div key={index} className="job-card">
-                    <h3>{job.title || 'Untitled Job'}</h3>
-                    <p className="company">{job.company || 'Company N/A'}</p>
-                    <p className="location">{job.location || 'Location N/A'}</p>
+                    <h3>{job.title || "Untitled Job"}</h3>
+                    <p className="company">{job.company || "Company N/A"}</p>
+                    <p className="location">{job.location || "Location N/A"}</p>
                   </div>
                 ))}
               </div>
@@ -121,7 +144,7 @@ const Popup = () => {
           </div>
         )}
 
-        {activeTab === 'settings' && (
+        {activeTab === "settings" && (
           <div className="tab-content">
             <h2>Settings</h2>
             <div className="settings-group">
@@ -143,7 +166,10 @@ const Popup = () => {
                     type="checkbox"
                     checked={settings.notifications}
                     onChange={(e) =>
-                      saveSettings({ ...settings, notifications: e.target.checked })
+                      saveSettings({
+                        ...settings,
+                        notifications: e.target.checked,
+                      })
                     }
                   />
                   <span>Enable Notifications</span>
@@ -154,7 +180,9 @@ const Popup = () => {
             <div className="settings-section">
               <h3>About</h3>
               <p className="info-text">AI Job Assistant v1.0.0</p>
-              <p className="info-text">Built with React & Chrome Extension API</p>
+              <p className="info-text">
+                Built with React & Chrome Extension API
+              </p>
             </div>
           </div>
         )}
