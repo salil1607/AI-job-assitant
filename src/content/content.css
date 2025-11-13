@@ -1,0 +1,13 @@
+/* Content script styles */
+.ai-job-assistant-notification {
+  font-weight: 500;
+  letter-spacing: 0.3px;
+}
+
+.ai-job-assistant-fab {
+  will-change: transform;
+}
+
+.ai-job-assistant-fab:active {
+  transform: scale(0.95) !important;
+}
