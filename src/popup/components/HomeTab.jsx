@@ -1,4 +1,5 @@
 import React from 'react';
+import { createMailtoLink, openGmailCompose } from '../utils/emailUtils';
 
 const HomeTab = ({
   scannedData,
@@ -10,6 +11,13 @@ const HomeTab = ({
   onCopyEmail,
   onDownloadEmail,
 }) => {
+  const handleOpenEmail = (email, useGmail = true) => {
+    if (useGmail) {
+      openGmailCompose(email, emailDraft);
+    } else {
+      window.open(createMailtoLink(email, emailDraft), '_blank');
+    }
+  };
   return (
     <div className="tab-content">
       <div className="feature-card">
@@ -86,7 +94,7 @@ const HomeTab = ({
         <div className="email-draft-card">
           <h3>✉️ Generated Email Draft</h3>
           <div className="email-content">
-            <pre>{emailDraft}</pre>
+            <div className="email-text">{emailDraft}</div>
           </div>
           <div className="button-group">
             <button 
@@ -102,14 +110,20 @@ const HomeTab = ({
               💾 Download
             </button>
             {scannedData?.emails && scannedData.emails.length > 0 && (
-              <a 
-                href={`mailto:${scannedData.emails[0]}?subject=${encodeURIComponent(emailDraft.split('\n')[0].replace('Subject: ', ''))}`}
-                className="action-button"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                📧 Open in Email Client
-              </a>
+              <>
+                <button
+                  className="action-button"
+                  onClick={() => handleOpenEmail(scannedData.emails[0], true)}
+                >
+                  📧 Open in Gmail
+                </button>
+                <button
+                  className="action-button"
+                  onClick={() => handleOpenEmail(scannedData.emails[0], false)}
+                >
+                  ✉️ Open in Email Client
+                </button>
+              </>
             )}
           </div>
         </div>

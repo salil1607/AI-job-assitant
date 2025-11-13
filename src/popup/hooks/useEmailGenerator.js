@@ -10,19 +10,23 @@ export const useEmailGenerator = (userProfile) => {
   const [isGenerating, setIsGenerating] = useState(false);
 
   const generateEmailDraft = async (jobInfo, useTemplate = false) => {
-    console.log("🚀 Starting email generation...");
-    console.log("Job Info:", jobInfo);
     
     setIsGenerating(true);
     setEmailDraft(""); // Clear previous draft
     
     // If useTemplate is true, skip API call
     if (useTemplate) {
-      console.log("📝 Using template-based generation");
-      const templateEmail = generateTemplateEmail(jobInfo, userProfile);
-      setEmailDraft(templateEmail);
-      setIsGenerating(false);
-      return templateEmail;
+      try {
+        const templateEmail = generateTemplateEmail(jobInfo, userProfile);
+        setEmailDraft(templateEmail);
+        setIsGenerating(false);
+        return templateEmail;
+      } catch (error) {
+        console.error("❌ Error generating template:", error);
+        setEmailDraft("Error generating template. Please try again.");
+        setIsGenerating(false);
+        return null;
+      }
     }
     
     const ai = new GoogleGenAI({
@@ -31,12 +35,20 @@ export const useEmailGenerator = (userProfile) => {
     });
 
     try {
-      const prompt = `Generate a professional and concise job application email based on the following job details:
+      // Build user info section
+      const userInfo = userProfile?.name || userProfile?.email || userProfile?.phone 
+        ? `\nApplicant Information:
+Name: ${userProfile?.name || '[Include applicant name]'}
+Email: ${userProfile?.email || '[Include applicant email]'}
+Phone: ${userProfile?.phone || '[Include applicant phone]'}`
+        : '\nNote: Sign the email with placeholder contact information.';
+
+      const prompt = `Generate a professional and concise job application email based on the following details:
 
 Job Title: ${jobInfo.title || 'Not specified'}
 Company: ${jobInfo.company || 'Not specified'}
 Location: ${jobInfo.location || 'Not specified'}
-${jobInfo.salary ? `Salary: ${jobInfo.salary}` : ''}
+${jobInfo.salary ? `Salary: ${jobInfo.salary}` : ''}${userInfo}
 
 Requirements:
 - Keep it professional but friendly
@@ -45,36 +57,35 @@ Requirements:
 - Request next steps or an interview
 - Keep it under 200 words
 - Include a proper subject line at the beginning in format "Subject: [subject text]"
+- Sign off with the applicant's name and contact details provided above
+- Format the signature properly with name on one line, phone on next line, email on next line
 
 Generate only the email content without any additional explanation.`;
-
-      console.log("📤 Sending request to Gemini AI...");
       
       const response = await ai.models.generateContent({
         model: "gemini-2.5-flash",
         contents: prompt,
       });
-
-      console.log("📥 Response received:", response);
       
-      const emailText = response.candidates?.[0]?.content?.parts?.[0]?.text || "Unable to generate email draft.";
-      console.log("✅ Generated email:", emailText);
+      let emailText = response.candidates?.[0]?.content?.parts?.[0]?.text || "Unable to generate email draft.";
       
+      // If user profile is complete but AI didn't include it, append it
+      if (userProfile?.name && !emailText.includes(userProfile.name)) {
+        const signature = `\n\nBest regards,\n${userProfile.name}${userProfile.phone ? `\n${userProfile.phone}` : ''}${userProfile.email ? `\n${userProfile.email}` : ''}`;
+        // Remove any existing generic signature
+        emailText += signature;
+        emailText = emailText.replace(/\n\n(Best regards|Sincerely|Regards),?\n\[.*?\][\s\S]*?$/i, '');
+      }
+          
       setEmailDraft(emailText);
       return emailText;
     } catch (err) {
-      console.error("❌ Error generating email:", err);
-      
-      // Check if it's a rate limit error
       if (err.message && (err.message.includes('429') || err.message.includes('quota') || err.message.includes('RESOURCE_EXHAUSTED'))) {
-        console.log("⚠️ Rate limit hit, falling back to template");
         const templateEmail = generateTemplateEmail(jobInfo, userProfile);
         setEmailDraft(templateEmail);
         return templateEmail;
       }
       
-      // For other errors, show error and fallback to template
-      console.log("📝 Falling back to template due to error");
       const templateEmail = generateTemplateEmail(jobInfo, userProfile);
       setEmailDraft(`Note: AI generation unavailable. Using template instead.\n\n${templateEmail}`);
       return null;
