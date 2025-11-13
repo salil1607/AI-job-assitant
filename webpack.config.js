@@ -2,6 +2,17 @@ const path = require('path');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 const webpack = require('webpack');
+const dotenv = require('dotenv');
+
+// Load environment variables
+const env = dotenv.config().parsed || {};
+const envKeys = Object.keys(env).reduce((prev, next) => {
+  // Skip NODE_ENV as it's handled separately
+  if (next !== 'NODE_ENV') {
+    prev[`process.env.${next}`] = JSON.stringify(env[next]);
+  }
+  return prev;
+}, {});
 
 module.exports = {
   entry: {
@@ -44,7 +55,8 @@ module.exports = {
   },
   plugins: [
     new webpack.DefinePlugin({
-      'process.env.NODE_ENV': JSON.stringify('production')
+      'process.env.NODE_ENV': JSON.stringify('production'),
+      ...envKeys
     }),
     new HtmlWebpackPlugin({
       template: './src/popup/popup.html',
@@ -59,5 +71,14 @@ module.exports = {
       ]
     })
   ],
-  devtool: 'cheap-module-source-map'
+  devtool: 'cheap-module-source-map',
+  performance: {
+    hints: false,
+    maxEntrypointSize: 512000,
+    maxAssetSize: 512000
+  },
+  optimization: {
+    minimize: true,
+    usedExports: true
+  }
 };

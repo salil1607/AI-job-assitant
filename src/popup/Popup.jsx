@@ -3,17 +3,21 @@ import { GoogleGenAI } from "@google/genai";
 
 const Popup = () => {
   async function main() {
+    console.log("Main function called!");
+    console.log("API Key:", process.env.REACT_APP_GEMINI_API_KEY ? "Found" : "Missing");
+    
     const ai = new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
+      apiKey: process.env.REACT_APP_GEMINI_API_KEY,
       vertexai: false,
     });
 
     try {
+      console.log("Sending request to Gemini API...");
       const response = await ai.models.generateContent({
         model: "gemini-2.5-flash",
         contents: "What is a next js",
       });
-      console.log(response, "asassaa");
+      console.log("Response received:", response);
     } catch (err) {
       console.error("Error generating content:", err);
     }
