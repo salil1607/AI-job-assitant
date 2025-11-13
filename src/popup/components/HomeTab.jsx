@@ -1,0 +1,133 @@
+import React from 'react';
+
+const HomeTab = ({
+  scannedData,
+  emailDraft,
+  isGenerating,
+  jobData,
+  onScanPage,
+  onGenerateEmail,
+  onCopyEmail,
+  onDownloadEmail,
+}) => {
+  return (
+    <div className="tab-content">
+      <div className="feature-card">
+        <h2>Quick Actions</h2>
+        <button
+          className="action-button primary"
+          onClick={onScanPage}
+          disabled={isGenerating}
+        >
+          📋 {isGenerating ? "Scanning..." : "Scan Current Page"}
+        </button>
+        <button className="action-button">
+          ✨ Auto-fill Application
+        </button>
+        <button className="action-button">
+          📝 Generate Cover Letter
+        </button>
+      </div>
+
+      {scannedData && (
+        <div className="scanned-data-card">
+          <h3>📋 Scanned Job Details</h3>
+          <div className="detail-item">
+            <strong>Title:</strong> {scannedData.title}
+          </div>
+          <div className="detail-item">
+            <strong>Company:</strong> {scannedData.company}
+          </div>
+          <div className="detail-item">
+            <strong>Location:</strong> {scannedData.location}
+          </div>
+          {scannedData.salary && (
+            <div className="detail-item">
+              <strong>Salary:</strong> {scannedData.salary}
+            </div>
+          )}
+          {scannedData.emails && scannedData.emails.length > 0 ? (
+            <div className="detail-item">
+              <strong>Email(s) Found:</strong>
+              <div className="email-list">
+                {scannedData.emails.map((email, idx) => (
+                  <span key={idx} className="email-badge">
+                    {email}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="detail-item">
+              <strong>Email(s):</strong> <span style={{color: '#999'}}>No emails detected</span>
+            </div>
+          )}
+          
+          <div style={{marginTop: '12px', display: 'flex', gap: '8px', flexDirection: 'column'}}>
+            <button 
+              className="action-button primary"
+              onClick={() => onGenerateEmail(false)}
+              disabled={isGenerating}
+            >
+              {isGenerating ? "✨ Generating..." : "✨ Generate with AI"}
+            </button>
+            <button 
+              className="action-button"
+              onClick={() => onGenerateEmail(true)}
+              disabled={isGenerating}
+            >
+              📝 Use Template
+            </button>
+          </div>
+        </div>
+      )}
+
+      {emailDraft && (
+        <div className="email-draft-card">
+          <h3>✉️ Generated Email Draft</h3>
+          <div className="email-content">
+            <pre>{emailDraft}</pre>
+          </div>
+          <div className="button-group">
+            <button 
+              className="action-button primary"
+              onClick={() => onCopyEmail(emailDraft)}
+            >
+              📋 Copy Email
+            </button>
+            <button 
+              className="action-button"
+              onClick={onDownloadEmail}
+            >
+              💾 Download
+            </button>
+            {scannedData?.emails && scannedData.emails.length > 0 && (
+              <a 
+                href={`mailto:${scannedData.emails[0]}?subject=${encodeURIComponent(emailDraft.split('\n')[0].replace('Subject: ', ''))}`}
+                className="action-button"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                📧 Open in Email Client
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="stats-card">
+        <h3>Your Stats</h3>
+        <div className="stat-item">
+          <span className="stat-label">Jobs Saved:</span>
+          <span className="stat-value">{jobData.length}</span>
+        </div>
+        <div className="stat-item">
+          <span className="stat-label">Applications:</span>
+          <span className="stat-value">0</span>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default HomeTab;
