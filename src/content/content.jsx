@@ -34,6 +34,7 @@ function scanJobPosting() {
     location: extractLocation(),
     description: extractDescription(),
     salary: extractSalary(),
+    emails: extractEmails(),
     scannedAt: new Date().toISOString()
   };
 
@@ -131,6 +132,37 @@ function extractSalary() {
   const match = bodyText.match(salaryRegex);
   
   return match ? match[0] : null;
+}
+
+// Extract email addresses from the page
+function extractEmails() {
+  const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g;
+  const bodyText = document.body.textContent;
+  const htmlContent = document.body.innerHTML;
+  
+  // Find emails in text content
+  const textEmails = bodyText.match(emailRegex) || [];
+  
+  // Find emails in mailto links
+  const mailtoLinks = Array.from(document.querySelectorAll('a[href^="mailto:"]'));
+  const mailtoEmails = mailtoLinks.map(link => {
+    const href = link.getAttribute('href');
+    return href.replace('mailto:', '').split('?')[0];
+  });
+  
+  // Combine and deduplicate
+  const allEmails = [...new Set([...textEmails, ...mailtoEmails])];
+  
+  // Filter out common noise/invalid emails
+  const validEmails = allEmails.filter(email => {
+    const lowerEmail = email.toLowerCase();
+    return !lowerEmail.includes('example.com') && 
+           !lowerEmail.includes('test.com') &&
+           !lowerEmail.includes('placeholder') &&
+           email.length < 100; // Reasonable email length
+  });
+  
+  return validEmails;
 }
 
 // Auto-fill application form
