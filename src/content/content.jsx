@@ -3,6 +3,32 @@
 
 console.log('AI Job Assistant content script loaded');
 
+// Show notification to user
+function showNotification(message) {
+  const notification = document.createElement('div');
+  notification.textContent = message;
+  notification.style.cssText = `
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #4CAF50;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    z-index: 10000;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 14px;
+  `;
+  document.body.appendChild(notification);
+  
+  setTimeout(() => {
+    notification.style.transition = 'opacity 0.3s';
+    notification.style.opacity = '0';
+    setTimeout(() => notification.remove(), 300);
+  }, 2000);
+}
+
 // Listen for messages from popup or background script
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   console.log('Content script received message:', request);
@@ -25,25 +51,132 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   return true;
 });
 
+// Get the most relevant context element for scanning
+function getContextElement() {
+  // Priority 1: User has selected text (at least 50 characters)
+  const selection = window.getSelection();
+  if (selection && selection.rangeCount > 0 && selection.toString().trim().length >= 50) {
+    const range = selection.getRangeAt(0);
+    const container = range.commonAncestorContainer.nodeType === 1 
+      ? range.commonAncestorContainer 
+      : range.commonAncestorContainer.parentElement;
+    
+    // Find the closest meaningful container (article, section, div with job-related classes)
+    let parent = container;
+    while (parent && parent !== document.body) {
+      const classes = parent.className || '';
+      const role = parent.getAttribute('role') || '';
+      
+      if (parent.tagName === 'ARTICLE' || 
+          parent.tagName === 'SECTION' ||
+          classes.includes('job') ||
+          classes.includes('posting') ||
+          classes.includes('listing') ||
+          role === 'article') {
+        console.log('📍 Found selection container:', parent.tagName, parent.className);
+        return { element: parent, source: 'selection' };
+      }
+      parent = parent.parentElement;
+    }
+    
+    console.log('📍 Using selection parent:', container);
+    return { element: container, source: 'selection' };
+  }
+  
+  // Priority 2: Find the visible job posting in viewport
+  const jobSelectors = [
+    'article[class*="job"]',
+    'div[class*="job-detail"]',
+    'section[class*="job"]',
+    'div[class*="posting"]',
+    '[role="article"]',
+    'main article',
+    'main section'
+  ];
+  
+  for (const selector of jobSelectors) {
+    const elements = document.querySelectorAll(selector);
+    for (const element of elements) {
+      const rect = element.getBoundingClientRect();
+      // Check if element is in viewport and has substantial height
+      if (rect.top < window.innerHeight && rect.bottom > 0 && rect.height > 200) {
+        console.log('📍 Found visible job element:', selector);
+        return { element: element, source: 'viewport' };
+      }
+    }
+  }
+  
+  // Priority 3: Look for main content area
+  const mainElement = document.querySelector('main') || 
+                       document.querySelector('[role="main"]') ||
+                       document.querySelector('article');
+  
+  if (mainElement) {
+    console.log('📍 Using main content area');
+    return { element: mainElement, source: 'main' };
+  }
+  
+  // Fallback: document body
+  console.log('⚠️ Falling back to full page scan');
+  return { element: document.body, source: 'page' };
+}
+
 // Scan the current page for job posting information
 function scanJobPosting() {
+  const { element: contextContainer, source } = getContextElement();
+  
+  // Show appropriate notification
+  const messages = {
+    'selection': '🎯 Scanning from your selection...',
+    'viewport': '👁️ Scanning visible job posting...',
+    'main': '📄 Scanning main content...',
+    'page': '🌐 Scanning entire page...'
+  };
+  
+  showNotification(messages[source]);
+  console.log(`Scanning from: ${source}`, contextContainer);
+  
   const jobInfo = {
     url: window.location.href,
-    title: extractJobTitle(),
-    company: extractCompany(),
-    location: extractLocation(),
-    description: extractDescription(),
-    salary: extractSalary(),
-    emails: extractEmails(),
-    scannedAt: new Date().toISOString()
+    title: extractJobTitle(contextContainer),
+    company: extractCompany(contextContainer),
+    location: extractLocation(contextContainer),
+    description: extractDescription(contextContainer),
+    salary: extractSalary(contextContainer),
+    emails: extractEmails(contextContainer),
+    scannedAt: new Date().toISOString(),
+    scannedFrom: source
   };
 
-  console.log('Scanned job info:', jobInfo);
+  console.log('✅ Scanned job info:', jobInfo);
   return jobInfo;
 }
 
+// Helper function to search within context
+function searchInContext(contextContainer, selectors) {
+  // Try context-specific search first
+  for (const selector of selectors) {
+    const element = contextContainer.querySelector(selector);
+    if (element && element.textContent.trim()) {
+      return element.textContent.trim();
+    }
+  }
+  
+  // Fallback to document-wide search if context search fails
+  if (contextContainer !== document.body) {
+    for (const selector of selectors) {
+      const element = document.querySelector(selector);
+      if (element && element.textContent.trim()) {
+        return element.textContent.trim();
+      }
+    }
+  }
+  
+  return null;
+}
+
 // Extract job title from common selectors
-function extractJobTitle() {
+function extractJobTitle(contextContainer = document.body) {
   const selectors = [
     'h1[class*="job"]',
     'h1[class*="title"]',
@@ -54,18 +187,11 @@ function extractJobTitle() {
     '#job-title'
   ];
 
-  for (const selector of selectors) {
-    const element = document.querySelector(selector);
-    if (element && element.textContent.trim()) {
-      return element.textContent.trim();
-    }
-  }
-
-  return document.title || 'Unknown Title';
+  return searchInContext(contextContainer, selectors) || document.title || 'Unknown Title';
 }
 
 // Extract company name
-function extractCompany() {
+function extractCompany(contextContainer = document.body) {
   const selectors = [
     '[class*="company"]',
     '[data-testid*="company"]',
@@ -74,18 +200,11 @@ function extractCompany() {
     '.company-name'
   ];
 
-  for (const selector of selectors) {
-    const element = document.querySelector(selector);
-    if (element && element.textContent.trim()) {
-      return element.textContent.trim();
-    }
-  }
-
-  return 'Unknown Company';
+  return searchInContext(contextContainer, selectors) || 'Unknown Company';
 }
 
 // Extract location
-function extractLocation() {
+function extractLocation(contextContainer = document.body) {
   const selectors = [
     '[class*="location"]',
     '[data-testid*="location"]',
@@ -93,18 +212,11 @@ function extractLocation() {
     '.location'
   ];
 
-  for (const selector of selectors) {
-    const element = document.querySelector(selector);
-    if (element && element.textContent.trim()) {
-      return element.textContent.trim();
-    }
-  }
-
-  return 'Unknown Location';
+  return searchInContext(contextContainer, selectors) || 'Unknown Location';
 }
 
 // Extract job description
-function extractDescription() {
+function extractDescription(contextContainer = document.body) {
   const selectors = [
     '[class*="description"]',
     '[data-testid*="description"]',
@@ -113,38 +225,35 @@ function extractDescription() {
     '#job-description'
   ];
 
-  for (const selector of selectors) {
-    const element = document.querySelector(selector);
-    if (element && element.textContent.trim()) {
-      return element.textContent.trim().substring(0, 1000); // Limit to 1000 chars
-    }
+  const result = searchInContext(contextContainer, selectors);
+  if (result) {
+    return result.substring(0, 1000); // Limit to 1000 chars
   }
 
-  // Fallback: get main content
-  const main = document.querySelector('main') || document.body;
-  return main.textContent.trim().substring(0, 1000);
+  // Fallback: get main content from context
+  const content = contextContainer.textContent || '';
+  return content.trim().substring(0, 1000);
 }
 
 // Extract salary information
-function extractSalary() {
+function extractSalary(contextContainer = document.body) {
   const salaryRegex = /\$[\d,]+(?:\s*-\s*\$[\d,]+)?(?:\s*(?:per|\/)\s*(?:hour|year|yr|annum))?/i;
-  const bodyText = document.body.textContent;
-  const match = bodyText.match(salaryRegex);
+  const containerText = contextContainer.textContent || '';
+  const match = containerText.match(salaryRegex);
   
   return match ? match[0] : null;
 }
 
 // Extract email addresses from the page
-function extractEmails() {
+function extractEmails(contextContainer = document.body) {
   const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g;
-  const bodyText = document.body.textContent;
-  const htmlContent = document.body.innerHTML;
+  const containerText = contextContainer.textContent || '';
   
   // Find emails in text content
-  const textEmails = bodyText.match(emailRegex) || [];
+  const textEmails = containerText.match(emailRegex) || [];
   
-  // Find emails in mailto links
-  const mailtoLinks = Array.from(document.querySelectorAll('a[href^="mailto:"]'));
+  // Find emails in mailto links within context
+  const mailtoLinks = Array.from(contextContainer.querySelectorAll('a[href^="mailto:"]'));
   const mailtoEmails = mailtoLinks.map(link => {
     const href = link.getAttribute('href');
     return href.replace('mailto:', '').split('?')[0];
@@ -193,34 +302,6 @@ function fillApplicationForm(data) {
   });
 
   showNotification('Form fields have been auto-filled!');
-}
-
-// Show in-page notification
-function showNotification(message) {
-  const notification = document.createElement('div');
-  notification.className = 'ai-job-assistant-notification';
-  notification.textContent = message;
-  notification.style.cssText = `
-    position: fixed;
-    top: 20px;
-    right: 20px;
-    background: #667eea;
-    color: white;
-    padding: 16px 24px;
-    border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    z-index: 10000;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
-    font-size: 14px;
-    animation: slideIn 0.3s ease-out;
-  `;
-
-  document.body.appendChild(notification);
-
-  setTimeout(() => {
-    notification.style.animation = 'slideOut 0.3s ease-out';
-    setTimeout(() => notification.remove(), 300);
-  }, 3000);
 }
 
 // Add animation styles
