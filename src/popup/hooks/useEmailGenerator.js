@@ -69,12 +69,31 @@ Generate only the email content without any additional explanation.`;
       
       let emailText = response.candidates?.[0]?.content?.parts?.[0]?.text || "Unable to generate email draft.";
       
-      // If user profile is complete but AI didn't include it, append it
-      if (userProfile?.name && !emailText.includes(userProfile.name)) {
+      // Check if signature already exists (case-insensitive check for name)
+      const nameInEmail = userProfile?.name && emailText.toLowerCase().includes(userProfile.name.toLowerCase());
+      
+      if (nameInEmail) {
+        // Signature already exists, just clean up any duplicate closing
+        // Remove duplicate "Best regards" if both Sincerely and Best regards exist
+        const lines = emailText.split('\n');
+        const sincerelyIndex = lines.findIndex(line => /^(Sincerely|Best regards|Regards|Kind regards|Warm regards),?\s*$/i.test(line.trim()));
+        
+        if (sincerelyIndex !== -1) {
+          // Find if there's another closing after this one
+          const secondClosingIndex = lines.findIndex((line, idx) => 
+            idx > sincerelyIndex + 4 && /^(Sincerely|Best regards|Regards|Kind regards|Warm regards),?\s*$/i.test(line.trim())
+          );
+          
+          if (secondClosingIndex !== -1) {
+            // Remove the second closing and everything after it
+            emailText = lines.slice(0, secondClosingIndex).join('\n');
+          }
+        }
+      } else if (userProfile?.name) {
+        // User info not in email, remove generic signature and add real one
+        emailText = emailText.replace(/\n\n(Best regards|Sincerely|Regards|Kind regards|Warm regards),?\n\[.*?\][\s\S]*?$/i, '');
         const signature = `\n\nBest regards,\n${userProfile.name}${userProfile.phone ? `\n${userProfile.phone}` : ''}${userProfile.email ? `\n${userProfile.email}` : ''}`;
-        // Remove any existing generic signature
         emailText += signature;
-        emailText = emailText.replace(/\n\n(Best regards|Sincerely|Regards),?\n\[.*?\][\s\S]*?$/i, '');
       }
           
       setEmailDraft(emailText);
