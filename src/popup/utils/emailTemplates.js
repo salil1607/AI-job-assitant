@@ -19,7 +19,7 @@ export const generateTemplateEmail = (jobInfo, userProfile = {}) => {
     const skills = [];
     
     // Common tech skills to look for
-    const techKeywords = ['react', 'javascript', 'typescript', 'python', 'java', 'node', 'aws', 'docker', 'kubernetes'];
+    const techKeywords = ['react', 'javascript',"React native", 'typescript', 'python', 'java', 'node', 'aws', 'docker', 'kubernetes'];
     techKeywords.forEach(skill => {
       if (descLower.includes(skill)) {
         skills.push(skill.charAt(0).toUpperCase() + skill.slice(1));

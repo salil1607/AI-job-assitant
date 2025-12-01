@@ -71,22 +71,30 @@ const HomeTab = ({
             </div>
           )}
           
-          <div style={{marginTop: '12px', display: 'flex', gap: '8px', flexDirection: 'column'}}>
-            <button 
-              className="action-button primary"
-              onClick={() => onGenerateEmail(false)}
-              disabled={isGenerating}
-            >
-              {isGenerating ? "✨ Generating..." : "✨ Generate with AI"}
-            </button>
-            <button 
-              className="action-button"
-              onClick={() => onGenerateEmail(true)}
-              disabled={isGenerating}
-            >
-              📝 Use Template
-            </button>
-          </div>
+          {scannedData.emails && scannedData.emails.length > 0 ? (
+            <div style={{marginTop: '12px', display: 'flex', gap: '8px', flexDirection: 'column'}}>
+              <button 
+                className="action-button primary"
+                onClick={() => onGenerateEmail(false)}
+                disabled={isGenerating}
+              >
+                {isGenerating ? "✨ Generating..." : "✨ Generate with AI"}
+              </button>
+              <button 
+                className="action-button"
+                onClick={() => onGenerateEmail(true)}
+                disabled={isGenerating}
+              >
+                📝 Use Template
+              </button>
+            </div>
+          ) : (
+            <div style={{marginTop: '12px', padding: '12px', background: '#fff3cd', borderRadius: '8px', border: '1px solid #ffc107'}}>
+              <p style={{margin: 0, fontSize: '14px', color: '#856404'}}>
+                ⚠️ No company email found. Email generation is disabled.
+              </p>
+            </div>
+          )}
         </div>
       )}
 

@@ -244,7 +244,7 @@ function extractSalary(contextContainer = document.body) {
   return match ? match[0] : null;
 }
 
-// Extract email addresses from the page
+// Extract email addresses from the page (company emails only)
 function extractEmails(contextContainer = document.body) {
   const emailRegex = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b/g;
   const containerText = contextContainer.textContent || '';
@@ -262,16 +262,29 @@ function extractEmails(contextContainer = document.body) {
   // Combine and deduplicate
   const allEmails = [...new Set([...textEmails, ...mailtoEmails])];
   
-  // Filter out common noise/invalid emails
-  const validEmails = allEmails.filter(email => {
+  // Common non-company email domains to exclude
+  const personalDomains = [
+    'gmail.com', 'yahoo.com', 'hotmail.com', 'outlook.com',
+    'icloud.com', 'aol.com', 'live.com', 'msn.com',
+    'mail.com', 'protonmail.com', 'zoho.com', 'yandex.com',
+    'example.com', 'test.com', 'placeholder'
+  ];
+  
+  // Filter to only company emails
+  const companyEmails = allEmails.filter(email => {
     const lowerEmail = email.toLowerCase();
-    return !lowerEmail.includes('example.com') && 
-           !lowerEmail.includes('test.com') &&
-           !lowerEmail.includes('placeholder') &&
-           email.length < 100; // Reasonable email length
+    const domain = lowerEmail.split('@')[1] || '';
+    
+    // Exclude personal email providers and common noise
+    const isPersonalDomain = personalDomains.some(pd => domain.includes(pd));
+    const isValidLength = email.length < 100;
+    const hasValidDomain = domain.includes('.') && domain.length > 3;
+    
+    return !isPersonalDomain && isValidLength && hasValidDomain;
   });
   
-  return validEmails;
+  console.log('📧 Found emails:', allEmails.length, '| Company emails:', companyEmails.length);
+  return companyEmails;
 }
 
 // Auto-fill application form
