@@ -6,10 +6,13 @@ const HomeTab = ({
   emailDraft,
   isGenerating,
   jobData,
+  userProfile,
   onScanPage,
   onGenerateEmail,
   onCopyEmail,
   onDownloadEmail,
+  onAutoFill,
+  onGenerateCoverLetter,
 }) => {
   const handleOpenEmail = (email, useGmail = true) => {
     if (useGmail) {
@@ -18,6 +21,9 @@ const HomeTab = ({
       window.open(createMailtoLink(email, emailDraft), '_blank');
     }
   };
+  
+  const isProfileComplete = userProfile?.name && userProfile?.email && userProfile?.phone;
+
   return (
     <div className="tab-content">
       <div className="feature-card">
@@ -29,10 +35,20 @@ const HomeTab = ({
         >
           📋 {isGenerating ? "Scanning..." : "Scan Current Page"}
         </button>
-        <button className="action-button">
+        <button 
+          className="action-button"
+          onClick={onAutoFill}
+          disabled={!isProfileComplete}
+          title={!isProfileComplete ? "Complete your profile in Settings first" : "Auto-fill application form with your details"}
+        >
           ✨ Auto-fill Application
         </button>
-        <button className="action-button">
+        <button 
+          className="action-button"
+          onClick={onGenerateCoverLetter}
+          disabled={!scannedData || isGenerating}
+          title={!scannedData ? "Scan a job posting first" : "Generate a detailed cover letter"}
+        >
           📝 Generate Cover Letter
         </button>
       </div>

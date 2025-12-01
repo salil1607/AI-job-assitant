@@ -3,6 +3,7 @@ import { useStorage } from "./hooks/useStorage";
 import { useEmailGenerator } from "./hooks/useEmailGenerator";
 import { usePageScanner } from "./hooks/usePageScanner";
 import { downloadTextFile, copyToClipboard } from "./utils/fileUtils";
+import { generateCoverLetter, generateTemplateCoverLetter } from "./utils/coverLetterGenerator";
 import HomeTab from "./components/HomeTab";
 import JobsTab from "./components/JobsTab";
 import SettingsTab from "./components/SettingsTab";
@@ -51,6 +52,60 @@ const Popup = () => {
     downloadTextFile(emailDraft, filename);
   };
 
+  const handleAutoFill = () => {
+    if (!userProfile?.name || !userProfile?.email || !userProfile?.phone) {
+      alert('Please complete your profile in Settings first!');
+      setActiveTab('settings');
+      return;
+    }
+
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      chrome.tabs.sendMessage(
+        tabs[0].id,
+        { 
+          action: "fillApplication",
+          data: userProfile
+        },
+        (response) => {
+          if (response?.success) {
+            alert('✅ Application form auto-filled successfully!');
+          } else {
+            alert('⚠️ Could not auto-fill. Make sure you are on an application form.');
+          }
+        }
+      );
+    });
+  };
+
+  const handleGenerateCoverLetter = async () => {
+    if (!scannedData) {
+      alert('Please scan a job posting first!');
+      return;
+    }
+
+    try {
+      let coverLetter;
+      
+      try {
+        // Try AI generation first
+        coverLetter = await generateCoverLetter(scannedData, userProfile);
+      } catch (error) {
+        console.error('AI generation failed, using template:', error);
+        // Fallback to template
+        coverLetter = generateTemplateCoverLetter(scannedData, userProfile);
+      }
+      
+      if (coverLetter) {
+        const filename = `cover-letter-${scannedData.company?.replace(/[^a-z0-9]/gi, '-')}-${scannedData.title?.replace(/[^a-z0-9]/gi, '-')}.txt`;
+        downloadTextFile(coverLetter, filename);
+        alert('📄 Cover letter generated and downloaded!');
+      }
+    } catch (error) {
+      console.error('Cover letter generation failed:', error);
+      alert('❌ Failed to generate cover letter. Please try again.');
+    }
+  };
+
   return (
     <div className="popup-container">
       <header className="popup-header">
@@ -86,10 +141,13 @@ const Popup = () => {
             emailDraft={emailDraft}
             isGenerating={isGenerating}
             jobData={jobData}
+            userProfile={userProfile}
             onScanPage={scanPage}
             onGenerateEmail={handleGenerateEmail}
             onCopyEmail={copyToClipboard}
             onDownloadEmail={handleDownloadEmail}
+            onAutoFill={handleAutoFill}
+            onGenerateCoverLetter={handleGenerateCoverLetter}
           />
         )}
 
