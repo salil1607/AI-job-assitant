@@ -43,24 +43,39 @@ Email: ${userProfile?.email || '[Include applicant email]'}
 Phone: ${userProfile?.phone || '[Include applicant phone]'}`
         : '\nNote: Sign the email with placeholder contact information.';
 
-      const prompt = `Generate a professional and concise job application email based on the following details:
+      // Include job description if available
+      const jobDescription = jobInfo.description 
+        ? `\nJob Description/Requirements:\n${jobInfo.description.substring(0, 800)}` 
+        : '';
+
+      const prompt = `Generate a professional job application email for the following position:
 
 Job Title: ${jobInfo.title || 'Not specified'}
 Company: ${jobInfo.company || 'Not specified'}
 Location: ${jobInfo.location || 'Not specified'}
-${jobInfo.salary ? `Salary: ${jobInfo.salary}` : ''}${userInfo}
+${jobInfo.salary ? `Salary Range: ${jobInfo.salary}` : ''}${jobDescription}${userInfo}
 
-Requirements:
-- Keep it professional but friendly
-- Express strong interest in the position
-- Mention relevant qualifications (keep general)
-- Request next steps or an interview
-- Keep it under 200 words
-- Include a proper subject line at the beginning in format "Subject: [subject text]"
-- Sign off with the applicant's name and contact details provided above
-- Format the signature properly with name on one line, phone on next line, email on next line
+IMPORTANT REQUIREMENTS:
+1. Create a compelling subject line that includes the job title and applicant name
+   Format: "Subject: Application for [Job Title] - [Applicant Name]"
 
-Generate only the email content without any additional explanation.`;
+2. Email body should:
+   - Address the hiring manager professionally
+   - Show you've READ and UNDERSTOOD the job requirements from the description above
+   - Highlight 2-3 specific relevant skills or experiences that match the job requirements
+   - Demonstrate genuine interest in the company and role
+   - Express confidence in meeting the position's specific responsibilities
+   - Keep the tone professional yet personable
+   - Request an interview or next steps
+   - Keep total length under 250 words
+
+3. Sign off with:
+   - Professional closing (Best regards, Sincerely, etc.)
+   - Applicant's full name on the next line
+   - Phone number on the next line (if provided)
+   - Email on the next line (if provided)
+
+Generate ONLY the email content. Do NOT include any explanations, notes, or markdown formatting.`;
       
       const response = await ai.models.generateContent({
         model: "gemini-2.5-flash",
