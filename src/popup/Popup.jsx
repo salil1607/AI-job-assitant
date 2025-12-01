@@ -10,6 +10,8 @@ import SettingsTab from "./components/SettingsTab";
 
 const Popup = () => {
   const [activeTab, setActiveTab] = useState("home");
+  const [coverLetter, setCoverLetter] = useState("");
+  const [isGeneratingCover, setIsGeneratingCover] = useState(false);
   
   // Custom hooks
   const { 
@@ -83,27 +85,35 @@ const Popup = () => {
       return;
     }
 
+    setIsGeneratingCover(true);
+    setCoverLetter(""); // Clear previous
+
     try {
-      let coverLetter;
+      let generatedLetter;
       
       try {
         // Try AI generation first
-        coverLetter = await generateCoverLetter(scannedData, userProfile);
+        generatedLetter = await generateCoverLetter(scannedData, userProfile);
       } catch (error) {
         console.error('AI generation failed, using template:', error);
         // Fallback to template
-        coverLetter = generateTemplateCoverLetter(scannedData, userProfile);
+        generatedLetter = generateTemplateCoverLetter(scannedData, userProfile);
       }
       
-      if (coverLetter) {
-        const filename = `cover-letter-${scannedData.company?.replace(/[^a-z0-9]/gi, '-')}-${scannedData.title?.replace(/[^a-z0-9]/gi, '-')}.txt`;
-        downloadTextFile(coverLetter, filename);
-        alert('📄 Cover letter generated and downloaded!');
+      if (generatedLetter) {
+        setCoverLetter(generatedLetter);
       }
     } catch (error) {
       console.error('Cover letter generation failed:', error);
       alert('❌ Failed to generate cover letter. Please try again.');
+    } finally {
+      setIsGeneratingCover(false);
     }
+  };
+
+  const handleDownloadCoverLetter = () => {
+    const filename = `cover-letter-${scannedData.company?.replace(/[^a-z0-9]/gi, '-')}-${scannedData.title?.replace(/[^a-z0-9]/gi, '-')}.txt`;
+    downloadTextFile(coverLetter, filename);
   };
 
   return (
@@ -139,7 +149,9 @@ const Popup = () => {
           <HomeTab
             scannedData={scannedData}
             emailDraft={emailDraft}
+            coverLetter={coverLetter}
             isGenerating={isGenerating}
+            isGeneratingCover={isGeneratingCover}
             jobData={jobData}
             userProfile={userProfile}
             onScanPage={scanPage}
@@ -148,6 +160,8 @@ const Popup = () => {
             onDownloadEmail={handleDownloadEmail}
             onAutoFill={handleAutoFill}
             onGenerateCoverLetter={handleGenerateCoverLetter}
+            onCopyCoverLetter={() => copyToClipboard(coverLetter)}
+            onDownloadCoverLetter={handleDownloadCoverLetter}
           />
         )}
 

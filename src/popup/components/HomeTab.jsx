@@ -4,7 +4,9 @@ import { createMailtoLink, openGmailCompose } from '../utils/emailUtils';
 const HomeTab = ({
   scannedData,
   emailDraft,
+  coverLetter,
   isGenerating,
+  isGeneratingCover,
   jobData,
   userProfile,
   onScanPage,
@@ -13,6 +15,8 @@ const HomeTab = ({
   onDownloadEmail,
   onAutoFill,
   onGenerateCoverLetter,
+  onCopyCoverLetter,
+  onDownloadCoverLetter,
 }) => {
   const handleOpenEmail = (email, useGmail = true) => {
     if (useGmail) {
@@ -46,10 +50,10 @@ const HomeTab = ({
         <button 
           className="action-button"
           onClick={onGenerateCoverLetter}
-          disabled={!scannedData || isGenerating}
-          title={!scannedData ? "Scan a job posting first" : isGenerating ? "Please wait..." : "Generate a detailed cover letter"}
+          disabled={!scannedData || isGeneratingCover}
+          title={!scannedData ? "Scan a job posting first" : isGeneratingCover ? "Please wait..." : "Generate a detailed cover letter"}
         >
-          {isGenerating ? "⏳ Generating..." : "📝 Generate Cover Letter"}
+          {isGeneratingCover ? "⏳ Generating..." : "📝 Generate Cover Letter"}
         </button>
       </div>
 
@@ -149,6 +153,29 @@ const HomeTab = ({
                 </button>
               </>
             )}
+          </div>
+        </div>
+      )}
+
+      {coverLetter && (
+        <div className="email-draft-card">
+          <h3>📄 Generated Cover Letter</h3>
+          <div className="email-content">
+            <div className="email-text">{coverLetter}</div>
+          </div>
+          <div className="button-group">
+            <button 
+              className="action-button primary"
+              onClick={onCopyCoverLetter}
+            >
+              📋 Copy Cover Letter
+            </button>
+            <button 
+              className="action-button"
+              onClick={onDownloadCoverLetter}
+            >
+              💾 Download as .txt
+            </button>
           </div>
         </div>
       )}
