@@ -47,9 +47,9 @@ const HomeTab = ({
           className="action-button"
           onClick={onGenerateCoverLetter}
           disabled={!scannedData || isGenerating}
-          title={!scannedData ? "Scan a job posting first" : "Generate a detailed cover letter"}
+          title={!scannedData ? "Scan a job posting first" : isGenerating ? "Please wait..." : "Generate a detailed cover letter"}
         >
-          📝 Generate Cover Letter
+          {isGenerating ? "⏳ Generating..." : "📝 Generate Cover Letter"}
         </button>
       </div>
 
