@@ -44,11 +44,15 @@ export const openGmailCompose = (email, emailDraft) => {
   const { subject, body } = parseEmailDraft(emailDraft);
   
   // Gmail compose URL format
-  const params = new URLSearchParams();
-  params.append('to', email);
-  if (subject) params.append('su', subject);
-  if (body) params.append('body', body);
+  // Use 'to', 'su' for subject, 'body' for body content
+  const params = [];
+  params.push(`view=cm`);
+  params.push(`fs=1`);
+  params.push(`to=${encodeURIComponent(email)}`);
+  if (subject) params.push(`su=${encodeURIComponent(subject)}`);
+  if (body) params.push(`body=${encodeURIComponent(body)}`);
   
-  const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&${params.toString()}`;
+  const gmailUrl = `https://mail.google.com/mail/?${params.join('&')}`;
+  console.log('Opening Gmail with URL:', gmailUrl);
   window.open(gmailUrl, '_blank');
 };

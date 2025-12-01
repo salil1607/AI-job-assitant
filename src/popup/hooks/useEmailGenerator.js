@@ -48,34 +48,37 @@ Phone: ${userProfile?.phone || '[Include applicant phone]'}`
         ? `\nJob Description/Requirements:\n${jobInfo.description.substring(0, 800)}` 
         : '';
 
-      const prompt = `Generate a professional job application email for the following position:
+      const prompt = `You are writing a job application email. Generate a professional and compelling application based on the information below.
 
-Job Title: ${jobInfo.title || 'Not specified'}
-Company: ${jobInfo.company || 'Not specified'}
-Location: ${jobInfo.location || 'Not specified'}
-${jobInfo.salary ? `Salary Range: ${jobInfo.salary}` : ''}${jobDescription}${userInfo}
+JOB DETAILS:
+- Position: ${jobInfo.title || 'Not specified'}
+- Company: ${jobInfo.company || 'Not specified'}
+- Location: ${jobInfo.location || 'Not specified'}
+${jobInfo.salary ? `- Salary: ${jobInfo.salary}` : ''}
+${jobDescription}
 
-IMPORTANT REQUIREMENTS:
-1. Create a compelling subject line that includes the job title and applicant name
-   Format: "Subject: Application for [Job Title] - [Applicant Name]"
+APPLICANT:${userInfo}
 
-2. Email body should:
-   - Address the hiring manager professionally
-   - Show you've READ and UNDERSTOOD the job requirements from the description above
-   - Highlight 2-3 specific relevant skills or experiences that match the job requirements
-   - Demonstrate genuine interest in the company and role
-   - Express confidence in meeting the position's specific responsibilities
-   - Keep the tone professional yet personable
-   - Request an interview or next steps
-   - Keep total length under 250 words
+INSTRUCTIONS:
+1. Subject Line (FIRST LINE):
+   - Format EXACTLY as: Subject: Application for ${jobInfo.title} - ${userProfile?.name || '[Name]'}
+   - Do not add any extra words or change this format
 
-3. Sign off with:
-   - Professional closing (Best regards, Sincerely, etc.)
-   - Applicant's full name on the next line
-   - Phone number on the next line (if provided)
-   - Email on the next line (if provided)
+2. Email Body:
+   - Start with "Dear Hiring Manager," or similar greeting
+   - First paragraph: Express interest and mention where you saw the posting
+   - Second paragraph: Reference 2-3 SPECIFIC requirements from the job description above and explain how you meet them
+   - Third paragraph: Show enthusiasm for the company and role, request interview
+   - Keep professional but warm tone
+   - Total body: 200-250 words maximum
 
-Generate ONLY the email content. Do NOT include any explanations, notes, or markdown formatting.`;
+3. Signature:
+   - Use "Best regards," as closing
+   - Next line: Full name (${userProfile?.name || '[Your Name]'})
+   - Next line: Phone (${userProfile?.phone || '[Phone]'})
+   - Next line: Email (${userProfile?.email || '[Email]'})
+
+CRITICAL: Generate ONLY the email (subject + body + signature). No explanations, no markdown, no extra text.`;
       
       const response = await ai.models.generateContent({
         model: "gemini-2.5-flash",
